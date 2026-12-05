@@ -112,7 +112,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
           style={{ backgroundImage: image ? `url(${image})` : "linear-gradient(135deg,#111827,#df3333)" }}
         />
         
-        {/* Top bar overlay */}
         <div className="absolute top-0 left-0 right-0 p-8 z-20 flex justify-between items-center">
           <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white rounded-full text-sm font-medium transition-colors">
             <ArrowLeft size={16} />
@@ -120,7 +119,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
           </Link>
         </div>
 
-        {/* Hero Content */}
         <div className="absolute bottom-0 left-0 right-0 p-12 z-20 max-w-7xl mx-auto w-full flex flex-col justify-end h-full">
           <div className="inline-flex items-center gap-2 text-white/80 font-bold tracking-widest text-xs mb-3">
             <MapPin size={14} />
@@ -135,7 +133,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
 
       <div className="max-w-7xl mx-auto px-8 md:px-12 py-12 flex flex-col lg:flex-row gap-12">
         
-        {/* Main Content (Left) */}
         <div className="flex-1 space-y-12">
           
           <div className="flex flex-wrap gap-4">
@@ -149,7 +146,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
             )}
           </div>
 
-          {/* Highlights Section */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-8">Highlights</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -164,7 +160,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           </section>
 
-          {/* AI Reasoning Panel */}
           <section className="bg-white p-8 rounded-[2rem] border border-slate-200/60 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-full bg-[#df3333] flex items-center justify-center shrink-0 shadow-md shadow-red-500/20">
@@ -184,7 +179,6 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
 
         </div>
 
-        {/* Sidebar (Right) - Booking Widget */}
         <div className="w-full lg:w-[400px] shrink-0">
           <div className="bg-white border border-slate-200/60 shadow-xl shadow-slate-200/50 rounded-[2rem] p-8 sticky top-8">
             <h3 className="text-2xl font-bold text-slate-900 mb-6">Trip Overview</h3>

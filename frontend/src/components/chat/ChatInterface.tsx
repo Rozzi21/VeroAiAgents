@@ -445,10 +445,6 @@ export default function ChatInterface() {
 
   return (
     <div className="relative h-screen overflow-hidden bg-[#fafafc]">
-      {/* Consumes the Google callback fragment (#access_token=...) so a customer
-          who signed in from the chat auth gate lands back here ALREADY
-          authenticated — otherwise the token is dropped and the next order
-          attempt would still run as a guest. */}
       <OAuthReceiver onError={setOauthError} />
       <div
         className="relative flex h-screen w-full flex-col"
@@ -510,7 +506,6 @@ export default function ChatInterface() {
         </div>
       </div>
 
-      {/* Sticky Input Area */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#fafafc] via-[#fafafc] to-transparent px-5 pb-6 pt-10 sm:px-8 sm:pb-8">
         <div className="max-w-4xl mx-auto">
           {selection.error && (
@@ -589,11 +584,8 @@ function WelcomeMessage() {
 type AssistantMessageProps = {
   id: string;
   message: ChatMessage;
-  // View Details: opens the PackageDetailPanel only — never selects.
   onViewDetails: (trip: TripPackage) => void;
-  // Select Package: the backend-authoritative selection flow.
   onSelectPackage: (trip: TripPackage) => void;
-  // Backend-echoed selection state used to mark the active card.
   selectedTripId: string | null;
   pendingTripId: string | null;
   onPaint: (id: string, renderedRecommendation: boolean) => void;
@@ -626,8 +618,6 @@ const AssistantMessage = memo(function AssistantMessage({
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Vero Travel</span>
         <div className="bg-white border border-slate-100 shadow-sm rounded-2xl rounded-tl-sm p-6 text-slate-700 leading-relaxed text-[15px]">
           {message.streaming ? (
-            // Text arrives incrementally via SSE; show a caret while
-            // streaming instead of a post-stream typing animation.
             <p className="whitespace-pre-wrap">
               {message.content}
               <span className="ml-0.5 inline-block h-4 w-1 animate-pulse rounded bg-[#df3333] align-[-2px]" />

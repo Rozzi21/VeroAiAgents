@@ -4,7 +4,7 @@ import { useState } from "react";
 import { customerLogout } from "@/lib/api";
 import { enterGuestMode } from "@/lib/guestMode";
 
-export function GuestButton({ label = "Try As Guest" }: { label?: string }) {
+export function GuestButton() {
   const [loading, setLoading] = useState(false);
 
   async function startGuestMode() {
@@ -21,7 +21,7 @@ export function GuestButton({ label = "Try As Guest" }: { label?: string }) {
       disabled={loading}
       className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {loading ? "Starting Guest Session..." : label}
+      {loading ? "Starting Guest Session..." : "Try As Guest"}
     </button>
   );
 }

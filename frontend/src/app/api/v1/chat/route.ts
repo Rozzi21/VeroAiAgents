@@ -1,21 +1,7 @@
 import { NextRequest } from "next/server";
 import { forwardedChatHeaders, forwardedChatResponseHeaders } from "@/lib/chatProxy";
 
-// SSE streaming proxy for POST /api/v1/chat.
-//
-// The Next.js `rewrites()` proxy buffers the entire SSE response before
-// forwarding it to the browser, so token-by-token deltas arrive all at once
-// and React batches the state updates — the text appears instantaneously
-// instead of streaming. This route handler bypasses the rewrite proxy by
-// forwarding the request server-side (no CORS, no cookie SameSite issues) and
-// piping the backend's ReadableStream directly back as the response body.
-// Next.js App Router route handlers stream natively, so each SSE chunk is
-// flushed to the client as soon as it arrives from the backend.
-//
-// Only POST is exported; GET /api/v1/chat/history and other /api/* paths
-// still use the Next.js rewrite proxy (which works fine for non-streaming
-// JSON).
-
+// Bypass the rewrite proxy so SSE deltas reach the browser without buffering.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -25,11 +11,6 @@ const BACKEND_URL =
 export async function POST(request: NextRequest) {
   const body = await request.text();
 
-  // Forward only the allowlisted headers (see lib/chatProxy.ts). Server-side
-  // fetch is not subject to CORS, so Cookie can be forwarded directly; the
-  // Authorization header must be forwarded too, otherwise a signed-in customer
-  // is treated as a guest by the backend and runs into the one-order guest
-  // limit from the chat.
   const headers = forwardedChatHeaders(request.headers);
 
   let backendResponse: Response;
@@ -54,26 +35,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Build response headers. We must preserve the SSE content type and
-  // disable buffering at every layer.
-  const responseHeaders = new Headers();
-  for (const [name, value] of Object.entries(forwardedChatResponseHeaders(backendResponse.headers))) {
-    responseHeaders.set(name, value);
-  }
-  const contentType = backendResponse.headers.get("Content-Type");
-  responseHeaders.set(
-    "Content-Type",
-    contentType || "text/event-stream"
-  );
+  const responseHeaders = new Headers(forwardedChatResponseHeaders(backendResponse.headers));
+  responseHeaders.set("Content-Type", backendResponse.headers.get("Content-Type") || "text/event-stream");
   responseHeaders.set("Cache-Control", "no-cache");
   responseHeaders.set("Connection", "keep-alive");
   // Hint reverse proxies (Nginx/Caddy) not to buffer the stream.
   responseHeaders.set("X-Accel-Buffering", "no");
 
-  // Forward Set-Cookie headers from the backend so the guest session cookie
-  // is set on the client's origin (same-origin, no SameSite issues).
-  const setCookies = backendResponse.headers.getSetCookie();
-  for (const cookie of setCookies) {
+  for (const cookie of backendResponse.headers.getSetCookie()) {
     responseHeaders.append("Set-Cookie", cookie);
   }
 
@@ -91,8 +60,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Pipe the backend's ReadableStream directly as the response body.
-  // Next.js App Router streams this to the client without buffering.
   return new Response(backendResponse.body, {
     status: backendResponse.status,
     headers: responseHeaders,
