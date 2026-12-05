@@ -289,3 +289,24 @@ test("recommendation event arrives before remaining text and done", async () => 
   });
   assert.deepEqual(order, ["delta:Pilihan: ", "recommendation", "delta:silakan pilih.", "done"]);
 });
+
+test("the first terminal event wins even with extra frames in the same chunk", async () => {
+  for (const terminal of ["done", "error"]) {
+    stubFetch(sseResponse([
+      { event: terminal, data: { message: "final" } },
+      { event: "delta", data: { content: "late" } },
+      { event: "done", data: { message: "duplicate" } },
+    ]));
+    const result = await run();
+    assert.deepEqual(result.deltas, []);
+    assert.deepEqual(result.done.map(turn => turn.message), terminal === "done" ? ["final"] : []);
+    assert.deepEqual(result.errors, terminal === "error" ? ["final"] : []);
+  }
+});
+
+test("malformed done does not suppress EOF recovery", async () => {
+  stubFetch(new Response("event: done\ndata: {\n\n"));
+  const result = await run();
+  assert.equal(result.done.length, 0);
+  assert.equal(result.errors.length, 1);
+});

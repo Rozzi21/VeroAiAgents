@@ -556,8 +556,10 @@ export async function streamChat(
       } else if (event === "recommendation") {
         handlers.onRecommendation?.(JSON.parse(data));
       } else if (event === "done") {
+        const result = JSON.parse(data) as ChatResponse;
+        if (typeof result?.message !== "string") return;
         receivedDone = true;
-        handlers.onDone(JSON.parse(data) as ChatResponse);
+        handlers.onDone(result);
       } else if (event === "error") {
         const parsed = JSON.parse(data) as { message?: string };
         reportError(parsed.message ?? "Maaf, Vero belum bisa memproses permintaan ini.");
@@ -582,6 +584,10 @@ export async function streamChat(
         const rawBlock = buffer.slice(0, separator.index);
         buffer = buffer.slice(separator.index + separator.length);
         processBlock(rawBlock);
+        if (receivedDone || reportedError) {
+          void reader.cancel().catch(() => {});
+          return;
+        }
       }
     }
   } catch {

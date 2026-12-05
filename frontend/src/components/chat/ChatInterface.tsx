@@ -38,6 +38,7 @@ import type { ChatOrderGate } from "@/lib/api";
 import { orderGateView } from "@/lib/orderGate";
 import {
   createChatTurnCompletionGuard,
+  hasChatOutput,
   mapHistoryMessages,
   markAssistantStreamFailed,
   reconcileFailedTurn,
@@ -100,6 +101,7 @@ export default function ChatInterface() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   // Lets the user cancel an in-flight streaming chat request and aborts
   // cleanly on navigation.
+  const submittedRef = useRef(false);
   const streamAbortRef = useRef<AbortController | null>(null);
   const turnTelemetryByMessageRef = useRef(
     new Map<string, ReturnType<typeof createChatTelemetry>>()
@@ -140,6 +142,7 @@ export default function ChatInterface() {
       state.rafId = null;
       return;
     }
+    const assistantId = state.assistantId;
     const buffered = state.buffer;
     if (buffered === "") {
       state.rafId = null;
@@ -147,7 +150,7 @@ export default function ChatInterface() {
     }
     state.buffer = "";
     setMessages((items) => {
-      const targetIndex = items.findIndex((m) => m.id === state.assistantId);
+      const targetIndex = items.findIndex((m) => m.id === assistantId);
       if (targetIndex === -1) {
         return items;
       }
@@ -189,7 +192,7 @@ export default function ChatInterface() {
     let cancelled = false;
     void apiFetch<GuestChatHistoryResponse>("/api/v1/chat/history")
       .then((data) => {
-        if (cancelled) {
+        if (cancelled || submittedRef.current) {
           return;
         }
         // Restore the persisted selection together with the messages — pure
@@ -240,6 +243,7 @@ export default function ChatInterface() {
       if (!text || loading) {
         return;
       }
+      submittedRef.current = true;
       setPrompt("");
       setLoading(true);
       const chatTelemetry = createChatTelemetry();
@@ -343,14 +347,10 @@ export default function ChatInterface() {
                   // update. Never append a second logical assistant message.
                   return items;
                 }
-                const wasStreaming = target?.streaming === true;
-                const content = wasStreaming
-                  ? (target.content + pending || result.message)
-                  : result.message;
                 const newMsg: ChatMessage = {
                   id: finalId,
                   role: "assistant",
-                  content,
+                  content: result.message ?? (target.content + pending),
                   packages: result.recommended_packages ?? [],
                   showRecommendations: result.show_recommendations,
                   recommendationReason: result.recommendation_reason,
@@ -466,11 +466,7 @@ export default function ChatInterface() {
             ) : index === 0 && messages.length === 1 && !loading ? (
               <WelcomeMessage key={message.id} />
             ) : (
-              // While a streaming message is still empty (model is thinking,
-              // no content delta yet) hide the bubble — the "Thinking" dots
-              // below already indicate work in progress, and an empty bubble
-              // with a caret looked broken.
-              (message.content || !message.streaming) && (
+              (hasChatOutput(message) || !message.streaming) && (
                 <AssistantMessage
                   key={message.id}
                   id={message.id}
@@ -490,7 +486,7 @@ export default function ChatInterface() {
             )
           )}
 
-          {loading && (
+          {loading && messages[messages.length - 1]?.streaming && !hasChatOutput(messages[messages.length - 1]) && (
               <div className="flex items-center gap-3 mt-6 p-4 bg-white/50 border border-slate-100 rounded-2xl shadow-sm w-max">
                 <div className="flex gap-1.5">
                   <div className="w-2 h-2 rounded-full bg-[#df3333] animate-bounce" style={{ animationDelay: "0ms" }}></div>
@@ -616,7 +612,7 @@ const AssistantMessage = memo(function AssistantMessage({
       </div>
       <div className="flex-1 space-y-6">
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Vero Travel</span>
-        <div className="bg-white border border-slate-100 shadow-sm rounded-2xl rounded-tl-sm p-6 text-slate-700 leading-relaxed text-[15px]">
+        {message.content && <div className="bg-white border border-slate-100 shadow-sm rounded-2xl rounded-tl-sm p-6 text-slate-700 leading-relaxed text-[15px]">
           {message.streaming ? (
             <p className="whitespace-pre-wrap">
               {message.content}
@@ -625,7 +621,7 @@ const AssistantMessage = memo(function AssistantMessage({
           ) : (
             <p className="whitespace-pre-wrap">{message.content}</p>
           )}
-        </div>
+        </div>}
         {message.showRecommendations &&
           message.packages &&
           message.packages.length > 0 && (

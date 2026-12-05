@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 
 import {
   createChatTurnCompletionGuard,
+  hasChatOutput,
   mapHistoryMessages,
   markAssistantStreamFailed,
   reconcileFailedTurn,
@@ -518,4 +519,12 @@ test("failed persistence does not cross next user turn or invent assistant data"
   assert.equal(result.messages, current);
   assert.equal(result.messages[1].showRecommendations, undefined);
   assert.equal(result.messages[1].packages, undefined);
+});
+
+test("recommendations are visible before text only for an approved, non-empty result", () => {
+  const card = trip("1", "Bali");
+  assert.equal(hasChatOutput({ content: "", packages: [card] }), false);
+  assert.equal(hasChatOutput({ content: "", showRecommendations: true, packages: [] }), false);
+  assert.equal(hasChatOutput({ content: "", showRecommendations: true, packages: [card] }), true);
+  assert.equal(hasChatOutput({ content: "Halo" }), true);
 });

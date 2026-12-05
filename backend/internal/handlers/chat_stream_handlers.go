@@ -48,8 +48,10 @@ func (h *Handler) streamChat(c *gin.Context, chatCtx services.ChatContext, req d
 			return false
 		}
 		_ = rc.SetWriteDeadline(time.Now().Add(chatStreamWriteDeadline))
-		_, _ = c.Writer.WriteString("event: " + eventType + "\n")
-		_, _ = c.Writer.WriteString("data: " + string(payload) + "\n\n")
+		if _, err := c.Writer.WriteString("event: " + eventType + "\ndata: " + string(payload) + "\n\n"); err != nil {
+			cancel()
+			return false
+		}
 		if err := rc.Flush(); err != nil {
 			cancel()
 			return false

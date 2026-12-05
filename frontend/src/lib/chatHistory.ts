@@ -202,3 +202,12 @@ export function reconcileFailedTurn<T extends HistoryChatMessage>(
     recovered,
   };
 }
+
+// A tool result can arrive before the first provider text delta.
+export function hasChatOutput(message: {
+  content: string;
+  showRecommendations?: boolean;
+  packages?: readonly unknown[];
+}): boolean {
+  return Boolean(message.content || (message.showRecommendations && message.packages?.length));
+}
